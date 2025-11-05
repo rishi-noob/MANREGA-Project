@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MGNREGA Tracker - Know Your District Performance</title>
+    <meta name="description" content="Track MGNREGA performance in your district. View employment data, wages, and project completion rates across India.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Earthy color palette */
+            --primary: hsl(142, 52%, 38%);
+            --primary-light: hsl(142, 52%, 48%);
+            --secondary: hsl(28, 80%, 58%);
+            --secondary-light: hsl(28, 80%, 68%);
+            --background: hsl(0, 0%, 100%);
+            --foreground: hsl(0, 0%, 10%);
+            --muted: hsl(40, 25%, 95%);
+            --muted-foreground: hsl(0, 0%, 40%);
+            --card: hsl(0, 0%, 100%);
+            --border: hsl(0, 0%, 90%);
+            --accent: hsl(45, 100%, 97%);
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+            background-color: var(--background);
+            color: var(--foreground);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        /* Header */
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .flag {
+            width: 30px;
+            height: 20px;
+            background: linear-gradient(to bottom, #FF9933 33%, #FFFFFF 33%, #FFFFFF 66%, #138808 66%);
+            border-radius: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--foreground);
+        }
+
+        .btn-outline:hover {
+            background: var(--muted);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: var(--secondary-light);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--accent), var(--background), var(--muted));
+            padding: 4rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 200px;
+            height: 200px;
+            background: var(--primary);
+            opacity: 0.1;
+            border-radius: 50%;
+            filter: blur(60px);
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: 10%;
+            right: 10%;
+            width: 250px;
+            height: 250px;
+            background: var(--secondary);
+            opacity: 0.1;
+            border-radius: 50%;
+            filter: blur(60px);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--foreground);
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--muted-foreground);
+            margin-bottom: 2rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .hero .btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Location Selector */
+        .location-selector {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px var(--shadow);
+            max-width: 600px;
+            margin: 2rem auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--foreground);
+        }
+
+        select, input, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            font-family: inherit;
+            background: var(--background);
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Dashboard */
+        .dashboard {
+            padding: 3rem 0;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-header h2 {
+            font-size: 2rem;
+            color: var(--foreground);
+            margin-bottom: 0.5rem;
+        }
+
+        .year-selector {
+            margin: 1rem auto;
+            max-width: 200px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .metric-card {
+            background: var(--card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .metric-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .metric-icon.primary {
+            background: hsla(142, 52%, 38%, 0.1);
+            color: var(--primary);
+        }
+
+        .metric-icon.secondary {
+            background: hsla(28, 80%, 58%, 0.1);
+            color: var(--secondary);
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--foreground);
+        }
+
+        .metric-label {
+            color: var(--muted-foreground);
+            font-size: 0.9rem;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            padding: 3rem 0;
+            background: var(--muted);
+        }
+
+        .charts-section h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: var(--card);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+        }
+
+        /* Insights Section */
+        .insights {
+            padding: 3rem 0;
+        }
+
+        .insights h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .insight-card {
+            padding: 1.5rem;
+            border-radius: 12px;
+            display: flex;
+            gap: 1rem;
+            border: 1px solid;
+        }
+
+        .insight-card.primary {
+            background: linear-gradient(135deg, hsla(142, 52%, 38%, 0.1), hsla(142, 52%, 38%, 0.05));
+            border-color: hsla(142, 52%, 38%, 0.2);
+        }
+
+        .insight-card.secondary {
+            background: linear-gradient(135deg, hsla(28, 80%, 58%, 0.1), hsla(28, 80%, 58%, 0.05));
+            border-color: hsla(28, 80%, 58%, 0.2);
+        }
+
+        .insight-icon {
+            flex-shrink: 0;
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        /* Feedback Section */
+        .feedback {
+            padding: 3rem 0;
+            background: var(--muted);
+        }
+
+        .feedback-content {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .feedback h2 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .feedback-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .feedback-btn {
+            padding: 1rem 2rem;
+            border: 2px solid var(--border);
+            background: var(--background);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .feedback-btn:hover {
+            border-color: var(--primary);
+            background: var(--accent);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--foreground);
+            color: white;
+            padding: 2rem 0;
+            margin-top: 3rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: white;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--muted-foreground);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--foreground);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px var(--shadow);
+            z-index: 1001;
+            opacity: 0;
+            transform: translateY(100px);
+            transition: all 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 1.8rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .hero .btn {
+                width: 100%;
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.6s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="flag"></div>
+                    <span id="header-title">MGNREGA Tracker</span>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-outline" onclick="toggleAboutModal()">
+                        <span id="about-btn-text">About</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="toggleLanguage()">
+                        <span id="lang-toggle">हिंदी</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content animate-fade-in">
+                <h1 id="hero-title">जानिए आपके जिले में मनरेगा की स्थिति</h1>
+                <p id="hero-subtitle">Access transparent data about employment, wages, and project completion in your district</p>
+                <div class="hero-buttons">
+                    <button class="btn btn-primary" onclick="detectLocation()">
+                        📍 <span id="detect-btn">Detect My Location</span>
+                    </button>
+                    <button class="btn btn-outline" onclick="showLocationSelector()">
+                        🗺️ <span id="manual-btn">Select State & District</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Location Selector -->
+    <div id="location-selector-container" class="container hidden">
+        <div class="location-selector animate-fade-in">
+            <h2 id="location-title">Select Your Location</h2>
+            <div class="form-group">
+                <label for="state-select" id="state-label">Select State</label>
+                <select id="state-select" onchange="updateDistricts()">
+                    <option value="">Choose a state</option>
+                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                    <option value="Maharashtra">Maharashtra</option>
+                    <option value="Bihar">Bihar</option>
+                    <option value="West Bengal">West Bengal</option>
+                    <option value="Madhya Pradesh">Madhya Pradesh</option>
+                </select>
+            </div>
+            <div class="form-group hidden" id="district-group">
+                <label for="district-select" id="district-label">Select District</label>
+                <select id="district-select">
+                    <option value="">Choose a district</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="loadDashboard()" id="load-btn" disabled>
+                Load Dashboard
+            </button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="dashboard hidden">
+        <div class="container">
+            <div class="dashboard-header">
+                <h2 id="dashboard-title">Lucknow District, Uttar Pradesh</h2>
+                <p id="dashboard-subtitle">MGNREGA Performance Overview</p>
+                <div class="year-selector">
+                    <select id="year-select">
+                        <option value="2024">2024-25</option>
+                        <option value="2023">2023-24</option>
+                        <option value="2022">2022-23</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="metrics-grid" id="metrics-grid">
+                <!-- Metrics will be inserted here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section id="charts-section" class="charts-section hidden">
+        <div class="container">
+            <h2 id="charts-title">Performance Analysis</h2>
+            
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('trends')" id="tab-trends">📈 District Trends</button>
+                <button class="tab-btn" onclick="switchTab('comparison')" id="tab-comparison">📊 State Comparison</button>
+                <button class="tab-btn" onclick="switchTab('map')" id="tab-map">🗺️ Map View</button>
+            </div>
+
+            <div id="trends-content" class="tab-content active">
+                <h3 id="trends-heading">Yearly Performance Trends</h3>
+                <div class="chart-container">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+
+            <div id="comparison-content" class="tab-content">
+                <h3 id="comparison-heading">District Comparison</h3>
+                <div class="chart-container">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+
+            <div id="map-content" class="tab-content">
+                <h3 id="map-heading">Map Visualization</h3>
+                <p style="text-align: center; padding: 3rem; color: var(--muted-foreground);">
+                    🗺️ <span id="map-placeholder">Interactive map view coming soon...</span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Insights Section -->
+    <section id="insights" class="insights hidden">
+        <div class="container">
+            <h2 id="insights-title">Key Insights</h2>
+            <div class="insights-grid">
+                <div class="insight-card primary">
+                    <div class="insight-icon" style="background: hsla(142, 52%, 38%, 0.2); color: var(--primary);">
+                        🏆
+                    </div>
+                    <div>
+                        <p id="insight-1">Your district ranks <strong>7th</strong> in Uttar Pradesh this year.</p>
+                    </div>
+                </div>
+                <div class="insight-card secondary">
+                    <div class="insight-icon" style="background: hsla(28, 80%, 58%, 0.2); color: var(--secondary);">
+                        📈
+                    </div>
+                    <div>
+                        <p id="insight-2">Women participation increased by <strong>5%</strong> compared to last year.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feedback Section -->
+    <section id="feedback" class="feedback hidden">
+        <div class="container">
+            <div class="feedback-content">
+                <h2 id="feedback-title">How useful was this page?</h2>
+                <div class="feedback-buttons">
+                    <button class="feedback-btn" onclick="submitFeedback(true)">
+                        <span style="font-size: 2rem;">👍</span>
+                        <span id="feedback-helpful">Helpful</span>
+                    </button>
+                    <button class="feedback-btn" onclick="submitFeedback(false)">
+                        <span style="font-size: 2rem;">👎</span>
+                        <span id="feedback-improve">Needs Improvement</span>
+                    </button>
+                </div>
+                <div class="form-group">
+                    <label for="feedback-text" id="feedback-comment-label">Additional Comments (Optional)</label>
+                    <textarea id="feedback-text" placeholder="Share your thoughts..."></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="submitDetailedFeedback()" id="feedback-submit">
+                    Submit Feedback
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <h3 id="footer-links-title">Quick Links</h3>
+                    <div class="footer-links">
+                        <a href="#" id="footer-about">About</a>
+                        <a href="#" id="footer-govt">Government Sources</a>
+                        <a href="#" id="footer-feedback">Feedback</a>
+                        <a href="#" id="footer-privacy">Privacy Policy</a>
+                    </div>
+                </div>
+                <div>
+                    <h3 id="footer-data-title">Data Sources</h3>
+                    <p id="footer-data-text">Data from MGNREGA portal and data.gov.in</p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="flag" style="margin: 0 auto 0.5rem;"></div>
+                <p id="footer-copyright">© 2025 MGNREGA Tracker. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">About MGNREGA</h2>
+                <button class="close-btn" onclick="toggleAboutModal()">×</button>
+            </div>
+            <div id="modal-content">
+                <p>The Mahatma Gandhi National Rural Employment Guarantee Act (MGNREGA) is an Indian legislation enacted in 2005, aimed at enhancing livelihood security in rural areas.</p>
+                <p>Key features:</p>
+                <ul>
+                    <li>Provides at least 100 days of guaranteed wage employment</li>
+                    <li>Focuses on rural development and infrastructure</li>
+                    <li>Empowers women and marginalized communities</li>
+                    <li>Promotes transparency and accountability</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Language management
+        let currentLang = 'en';
+        
+        const translations = {
+            en: {
+                headerTitle: 'MGNREGA Tracker',
+                aboutBtn: 'About',
+                langToggle: 'हिंदी',
+                heroTitle: 'Know how your district is performing under MGNREGA',
+                heroSubtitle: 'Access transparent data about employment, wages, and project completion in your district',
+                detectBtn: 'Detect My Location',
+                manualBtn: 'Select State & District',
+                locationTitle: 'Select Your Location',
+                stateLabel: 'Select State',
+                districtLabel: 'Select District',
+                loadBtn: 'Load Dashboard',
+                dashboardSubtitle: 'MGNREGA Performance Overview',
+                chartsTitle: 'Performance Analysis',
+                tabTrends: '📈 District Trends',
+                tabComparison: '📊 State Comparison',
+                tabMap: '🗺️ Map View',
+                trendsHeading: 'Yearly Performance Trends',
+                comparisonHeading: 'District Comparison',
+                mapHeading: 'Map Visualization',
+                mapPlaceholder: 'Interactive map view coming soon...',
+                insightsTitle: 'Key Insights',
+                feedbackTitle: 'How useful was this page?',
+                feedbackHelpful: 'Helpful',
+                feedbackImprove: 'Needs Improvement',
+                feedbackCommentLabel: 'Additional Comments (Optional)',
+                feedbackSubmit: 'Submit Feedback',
+                footerLinksTitle: 'Quick Links',
+                footerAbout: 'About',
+                footerGovt: 'Government Sources',
+                footerFeedback: 'Feedback',
+                footerPrivacy: 'Privacy Policy',
+                footerDataTitle: 'Data Sources',
+                footerDataText: 'Data from MGNREGA portal and data.gov.in',
+                footerCopyright: '© 2025 MGNREGA Tracker. All rights reserved.',
+                modalTitle: 'About MGNREGA'
+            },
+            hi: {
+                headerTitle: 'मनरेगा ट्रैकर',
+                aboutBtn: 'परिचय',
+                langToggle: 'English',
+                heroTitle: 'जानिए आपके जिले में मनरेगा की स्थिति',
+                heroSubtitle: 'अपने जिले में रोजगार, मजदूरी और परियोजना पूर्णता के बारे में पारदर्शी डेटा देखें',
+                detectBtn: 'मेरा स्थान पता करें',
+                manualBtn: 'राज्य और जिला चुनें',
+                locationTitle: 'अपना स्थान चुनें',
+                stateLabel: 'राज्य चुनें',
+                districtLabel: 'जिला चुनें',
+                loadBtn: 'डैशबोर्ड लोड करें',
+                dashboardSubtitle: 'मनरेगा प्रदर्शन सारांश',
+                chartsTitle: 'प्रदर्शन विश्लेषण',
+                tabTrends: '📈 जिला रुझान',
+                tabComparison: '📊 राज्य तुलना',
+                tabMap: '🗺️ मानचित्र दृश्य',
+                trendsHeading: 'वार्षिक प्रदर्शन रुझान',
+                comparisonHeading: 'जिला तुलना',
+                mapHeading: 'मानचित्र विज़ुअलाइज़ेशन',
+                mapPlaceholder: 'इंटरैक्टिव मानचित्र दृश्य जल्द आ रहा है...',
+                insightsTitle: 'मुख्य अंतर्दृष्टि',
+                feedbackTitle: 'यह पृष्ठ कितना उपयोगी था?',
+                feedbackHelpful: 'उपयोगी',
+                feedbackImprove: 'सुधार चाहिए',
+                feedbackCommentLabel: 'अतिरिक्त टिप्पणियाँ (वैकल्पिक)',
+                feedbackSubmit: 'फीडबैक जमा करें',
+                footerLinksTitle: 'त्वरित लिंक',
+                footerAbout: 'परिचय',
+                footerGovt: 'सरकारी स्रोत',
+                footerFeedback: 'फीडबैक',
+                footerPrivacy: 'गोपनीयता नीति',
+                footerDataTitle: 'डेटा स्रोत',
+                footerDataText: 'मनरेगा पोर्टल और data.gov.in से डेटा',
+                footerCopyright: '© 2025 मनरेगा ट्रैकर। सर्वाधिकार सुरक्षित।',
+                modalTitle: 'मनरेगा के बारे में'
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'hi' : 'en';
+            updateUI();
+        }
+
+        function updateUI() {
+            const t = translations[currentLang];
+            Object.keys(t).forEach(key => {
+                const element = document.getElementById(key.replace(/([A-Z])/g, '-$1').toLowerCase());
+                if (element) {
+                    element.textContent = t[key];
+                }
+            });
+        }
+
+        // District data
+        const districts = {
+            'Uttar Pradesh': ['Lucknow', 'Kanpur', 'Agra', 'Varanasi', 'Meerut'],
+            'Maharashtra': ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Aurangabad'],
+            'Bihar': ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Darbhanga'],
+            'West Bengal': ['Kolkata', 'Howrah', 'Darjeeling', 'Murshidabad', 'Nadia'],
+            'Madhya Pradesh': ['Bhopal', 'Indore', 'Jabalpur', 'Gwalior', 'Ujjain']
+        };
+
+        function updateDistricts() {
+            const stateSelect = document.getElementById('state-select');
+            const districtSelect = document.getElementById('district-select');
+            const districtGroup = document.getElementById('district-group');
+            const loadBtn = document.getElementById('load-btn');
+            
+            const selectedState = stateSelect.value;
+            
+            if (selectedState) {
+                districtGroup.classList.remove('hidden');
+                districtSelect.innerHTML = '<option value="">Choose a district</option>';
+                districts[selectedState].forEach(district => {
+                    const option = document.createElement('option');
+                    option.value = district;
+                    option.textContent = district;
+                    districtSelect.appendChild(option);
+                });
+            } else {
+                districtGroup.classList.add('hidden');
+            }
+            
+            loadBtn.disabled = !selectedState || !districtSelect.value;
+        }
+
+        document.getElementById('district-select').addEventListener('change', () => {
+            const stateSelect = document.getElementById('state-select');
+            const districtSelect = document.getElementById('district-select');
+            const loadBtn = document.getElementById('load-btn');
+            loadBtn.disabled = !stateSelect.value || !districtSelect.value;
+        });
+
+        function showLocationSelector() {
+            document.getElementById('location-selector-container').classList.remove('hidden');
+            document.getElementById('location-selector-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function detectLocation() {
+            showToast('Detecting location... (Demo: Showing Lucknow data)');
+            setTimeout(() => {
+                loadDashboard('Lucknow', 'Uttar Pradesh');
+            }, 1500);
+        }
+
+        function loadDashboard(district, state) {
+            if (!district) {
+                district = document.getElementById('district-select').value;
+                state = document.getElementById('state-select').value;
+            }
+            
+            if (!district || !state) return;
+            
+            document.getElementById('dashboard-title').textContent = `${district} District, ${state}`;
+            document.getElementById('location-selector-container').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('charts-section').classList.remove('hidden');
+            document.getElementById('insights').classList.remove('hidden');
+            document.getElementById('feedback').classList.remove('hidden');
+            
+            renderMetrics();
+            renderCharts();
+            
+            document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderMetrics() {
+            const metrics = [
+                { icon: '👷‍♂️', title: 'Total Workers', value: '2.3L', subtitle: 'Workers Employed', color: 'primary' },
+                { icon: '📆', title: 'Persondays', value: '12.4L', subtitle: 'Days Generated', color: 'secondary' },
+                { icon: '💰', title: 'Avg Wage', value: '₹240', subtitle: 'Per Day', color: 'primary' },
+                { icon: '👩‍🌾', title: 'Women Workers', value: '48%', subtitle: 'Participation Rate', color: 'secondary' },
+                { icon: '🏗️', title: 'Projects Done', value: '1,842', subtitle: 'Completed Works', color: 'primary' },
+                { icon: '💸', title: 'Funds Used', value: '₹12.3Cr', subtitle: 'of ₹14 Cr Budget', color: 'secondary' }
+            ];
+            
+            const grid = document.getElementById('metrics-grid');
+            grid.innerHTML = metrics.map(m => `
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-icon ${m.color}">${m.icon}</div>
+                        <div style="flex: 1;">
+                            <div class="metric-label">${m.title}</div>
+                            <div class="metric-value">${m.value}</div>
+                            <div class="metric-label">${m.subtitle}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let trendsChart, comparisonChart;
+
+        function renderCharts() {
+            // Trends Chart
+            const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+            if (trendsChart) trendsChart.destroy();
+            
+            trendsChart = new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: ['2020', '2021', '2022', '2023', '2024'],
+                    datasets: [{
+                        label: 'Persondays (Lakhs)',
+                        data: [8.5, 9.2, 10.5, 11.8, 12.4],
+                        borderColor: 'hsl(142, 52%, 38%)',
+                        backgroundColor: 'hsla(142, 52%, 38%, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Expenditure (Cr)',
+                        data: [8.2, 9.0, 10.2, 11.5, 12.3],
+                        borderColor: 'hsl(28, 80%, 58%)',
+                        backgroundColor: 'hsla(28, 80%, 58%, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+
+            // Comparison Chart
+            const comparisonCtx = document.getElementById('comparisonChart').getContext('2d');
+            if (comparisonChart) comparisonChart.destroy();
+            
+            comparisonChart = new Chart(comparisonCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['District A', 'District B', 'Lucknow', 'District D', 'District E'],
+                    datasets: [{
+                        label: 'Persondays (Lakhs)',
+                        data: [15.2, 13.8, 12.4, 11.5, 10.2],
+                        backgroundColor: 'hsl(142, 52%, 38%)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab + '-content').classList.add('active');
+        }
+
+        function toggleAboutModal() {
+            document.getElementById('about-modal').classList.toggle('active');
+        }
+
+        function submitFeedback(isPositive) {
+            showToast(isPositive ? 'Thank you for your positive feedback! 👍' : 'Thank you for your feedback. We\'ll improve! 👎');
+        }
+
+        function submitDetailedFeedback() {
+            const text = document.getElementById('feedback-text').value;
+            if (text.trim()) {
+                showToast('Feedback submitted successfully! Thank you.');
+                document.getElementById('feedback-text').value = '';
+            } else {
+                showToast('Please enter some feedback before submitting.');
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Close modal on outside click
+        document.getElementById('about-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'about-modal') {
+                toggleAboutModal();
+            }
+        });
+    </script>
+</body>
+</html>

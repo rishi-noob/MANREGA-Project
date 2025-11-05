@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MGNREGA District Performance Tracker</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1 id="headerTitle">🌾 MGNREGA District Performance Tracker</h1>
+        <p id="headerSubtitle">Mahatma Gandhi National Rural Employment Guarantee Act</p>
+        <div class="lang-toggle">
+            <button class="active" id="btnEn">English</button>
+            <button id="btnHi">हिंदी</button>
+        </div>
+    </header>
+
+    <div class="content-wrapper">
+        <div class="container">
+            <!-- Screen 1: Welcome -->
+            <div id="welcomeScreen" class="screen active">
+                <div class="welcome-screen">
+                    <div class="welcome-icon">🌾</div>
+                    <h2 id="welcomeTitle">Welcome to MGNREGA Performance Tracker</h2>
+                    <p id="welcomeDesc">Track rural employment data, analyze district performance, and understand how MGNREGA is transforming lives in your community.</p>
+                    <button class="btn" id="btnGetStarted">Get Started</button>
+                </div>
+            </div>
+
+            <!-- Screen 2: Location Selection -->
+            <div id="locationScreen" class="screen">
+                <div class="location-screen">
+                    <h2 id="locationTitle">Select Your Location</h2>
+                    
+                    <div class="location-options">
+                        <div class="location-option" id="autoDetectOption">
+                            <div class="location-option-icon">📍</div>
+                            <h3 id="autoDetectTitle">Auto-Detect Location</h3>
+                            <p id="autoDetectDesc">Use your device's location services</p>
+                        </div>
+                    </div>
+
+                    <div class="manual-location">
+                        <h3 id="manualTitle">Or Select Manually</h3>
+                        
+                        <div class="form-group">
+                            <label for="stateSelect" id="stateLabel">Select State:</label>
+                            <select id="stateSelect">
+                                <option value="">-- Choose State --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="districtSelect" id="districtLabel">Select District:</label>
+                            <select id="districtSelect" disabled>
+                                <option value="">-- Choose District --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="yearSelect" id="yearLabel">Select Financial Year:</label>
+                            <select id="yearSelect">
+                                <option value="2023-2024">2023-2024</option>
+                                <option value="2022-2023">2022-2023</option>
+                                <option value="2021-2022">2021-2022</option>
+                                <option value="2020-2021">2020-2021</option>
+                                <option value="all">Show All Years (Trend)</option>
+                            </select>
+                        </div>
+
+                        <button class="btn" id="btnContinue" disabled>Continue</button>
+
+                        <div class="file-upload-area" id="uploadArea">
+                            <p id="uploadText">📂 Or upload MGNREGA CSV data manually</p>
+                            <input type="file" id="csvFile" accept=".csv" style="margin-top: 10px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 3: Loading -->
+            <div id="loadingScreen" class="screen">
+                <div class="loading-screen">
+                    <div class="spinner"></div>
+                    <h2 id="loadingTitle">Loading Data...</h2>
+                    <p id="loadingDesc">Please wait while we fetch your district's performance data</p>
+                    
+                    <div class="loading-steps">
+                        <div class="loading-step" id="step1">✓ Connecting to data source</div>
+                        <div class="loading-step" id="step2">⏳ Fetching district data</div>
+                        <div class="loading-step" id="step3">⏳ Processing metrics</div>
+                        <div class="loading-step" id="step4">⏳ Generating visualizations</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 4: Dashboard -->
+            <div id="dashboardScreen" class="screen">
+                <button class="back-button" id="btnBack">← Change Location</button>
+                
+                <div class="alert hidden" id="alertBox"></div>
+
+                <div class="dashboard-header">
+                    <h2 id="dashboardTitle">District Performance Dashboard</h2>
+                    <div class="location-info">
+                        <strong id="selectedLocation"></strong>
+                    </div>
+                    <div class="year-selector">
+                        <label for="yearSelectDashboard" id="yearLabelDash">View Year: </label>
+                        <select id="yearSelectDashboard">
+                            <option value="2023-2024">2023-2024</option>
+                            <option value="2022-2023">2022-2023</option>
+                            <option value="2021-2022">2021-2022</option>
+                            <option value="2020-2021">2020-2021</option>
+                            <option value="all">All Years (Trend)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="metrics-grid" id="metricsGrid"></div>
+
+                <div class="chart-container">
+                    <h3 id="trendChartTitle">Employment Trend Over Years</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 id="comparisonChartTitle">District Comparison</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 id="utilizationChartTitle">Fund Utilization</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="utilizationChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 id="categoryChartTitle">Category-wise Works</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="map"></div>
+
+                <div class="insights-panel">
+                    <h3 id="insightsTitle">📊 Key Insights</h3>
+                    <div id="insightsContainer"></div>
+                </div>
+
+                <div class="feedback-section">
+                    <h3 id="feedbackTitle">Was this data helpful?</h3>
+                    <div class="feedback-buttons">
+                        <button id="btnPositive">👍</button>
+                        <button id="btnNegative">👎</button>
+                    </div>
+                    <p id="feedbackMessage" style="margin-top: 15px; display: none; color: var(--primary-green);"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p id="footerText">Data source: data.gov.in | Built for transparency and citizen awareness</p>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="/script.js"></script>
+</body>
+</html>
